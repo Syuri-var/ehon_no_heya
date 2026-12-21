@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>夜の路地と、灯りのことば</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      /* 闇のベース色（真っ黒すぎない深い夜色） */
+      background-color: #07080a;
+      font-family: "Shippori Mincho", "Yu Mincho", "Hiragino Mincho ProN", serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* 1. 画面中央に固定された「行灯の光」（背景に薄く滲む灯り） */
+    .ambient-light {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background: radial-gradient(
+        circle at 50% 50%,
+        rgba(229, 169, 60, 0.14) 0%,
+        rgba(180, 110, 30, 0.05) 35%,
+        rgba(7, 8, 10, 0) 65%
+      );
+      animation: breathe 6s ease-in-out infinite alternate;
+    }
+
+    /* 2. スクロールする文字のコンテナ */
+    main {
+      position: relative;
+      z-index: 2;
+      /* 上下にたっぷり余白を作って、最初の文字が光の中へ入ってくるようにする */
+      padding: 45vh 24px 50vh;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    /* 3. 光が当たる場所だけ浮かび上がり、他は闇に消える文字 */
+    .lantern-text {
+      color: #e8cfa0; /* 非対応ブラウザ用 */
+      background: radial-gradient(
+        circle at 50% 50%,
+        #fff0c9 0%,       /* 中心の強い灯り */
+        #e8a838 22%,      /* 琥珀色の光 */
+        #5e3b14 42%,      /* 消えかけの影 */
+        #07080a 62%       /* 闇と同一化 */
+      );
+      /* 背景の光を画面（ビューポート）に固定する */
+      background-attachment: fixed;
+      background-position: center center;
+      background-repeat: no-repeat;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* タイトルと本文のレイアウト */
+    .hero {
+      text-align: center;
+      margin-bottom: 35vh;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      letter-spacing: 0.25em;
+      line-height: 1.6;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero p {
+      font-size: 1rem;
+      letter-spacing: 0.2em;
+    }
+
+    section {
+      margin-bottom: 38vh;
+      text-align: center;
+    }
+
+    section h2 {
+      font-size: clamp(1.3rem, 3.5vw, 1.8rem);
+      letter-spacing: 0.2em;
+      margin-bottom: 2.5rem;
+      font-weight: 600;
+    }
+
+    section p {
+      font-size: clamp(1.05rem, 2.5vw, 1.25rem);
+      line-height: 2.6;
+      letter-spacing: 0.14em;
+      margin-bottom: 2rem;
+    }
+
+    /* 小さなスクロール誘導 */
+    .scroll-hint {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(232, 207, 160, 0.35);
+      font-size: 0.75rem;
+      letter-spacing: 0.3em;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    /* 炎のわずかなゆらぎ */
+    @keyframes breathe {
+      0% { transform: scale(0.96); opacity: 0.85; }
+      100% { transform: scale(1.04); opacity: 1; }
+    }
+
+    /* スマホ表示時のグラデーション調整 */
+    @media (max-width: 768px) {
+      .lantern-text {
+        background: radial-gradient(
+          circle at 50% 50%,
+          #fff0c9 0%,
+          #e8a838 25%,
+          #5e3b14 48%,
+          #07080a 70%
+        );
+        background-attachment: fixed;
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 背景にうっすら広がる行灯の灯り -->
+  <div class="ambient-light"></div>
+
+  <!-- スクロールする文章 -->
+  <main class="lantern-text">
+    <div class="hero">
+      <h1>夜の路地と、<br>灯りのことば</h1>
+      <p>静かにスクロールして、光の中を通ってください</p>
+    </div>
+
+    <section>
+      <h2>一、夕暮れの路地</h2>
+      <p>
+        日が落ちて、石畳の色が<br>
+        深い藍へと沈んでいくころ。
+      </p>
+      <p>
+        軒先の行灯に、<br>
+        ぽつりと小さな火がともります。
+      </p>
+    </section>
+
+    <section>
+      <h2>二、中抜きの文字</h2>
+      <p>
+        暗いからこそ、<br>
+        輪郭がくっきりと浮かび上がる。
+      </p>
+      <p>
+        光はすべてを照らすためではなく、<br>
+        誰かがそこにいると<br>
+        知らせるためにありました。
+      </p>
+    </section>
+
+    <section>
+      <h2>三、ふるさとの記憶</h2>
+      <p>
+        風の音も、遠ざかる足音も、<br>
+        闇の奥へと還っていく。
+      </p>
+      <p>
+        けれど、胸の奥の灯りだけは、<br>
+        今も変わらず、<br>
+        ここを温かく照らしています。
+      </p>
+    </section>
+
+    <section>
+      <p>おしまい</p>
+    </section>
+  </main>
+
+  <div class="scroll-hint">↓ スクロール</div>
+
+</body>
+</html>

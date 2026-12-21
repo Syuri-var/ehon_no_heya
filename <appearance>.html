@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>夜の路地と、灯りの標本</title>
+  <!-- Google Fonts: しっぽり明朝 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-night-top: #121417;
+      --bg-night-bottom: #181c22;
+      --paper-ink: #ebe4d5;
+      --paper-muted: #b5ad9e;
+      --cutout-black: #07080a;
+      --amber-core: #f3c969;
+      --amber-glow: #e5a93c;
+      --amber-deep: rgba(229, 169, 60, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+      background: linear-gradient(180deg, var(--bg-night-top) 0%, #151920 45%, var(--bg-night-bottom) 100%);
+      color: var(--paper-ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 2.1;
+      letter-spacing: 0.08em;
+      transition: background 1.2s ease;
+    }
+
+    /* 和紙・版画の質感（SVGノイズ） */
+    .washi-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      opacity: 0.055;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* 全体の「灯りがともっている」状態 */
+    body.lantern-lit .global-ambient {
+      opacity: 1;
+    }
+
+    .global-ambient {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 1.4s ease;
+      background: radial-gradient(circle at 50% 35%, rgba(229, 169, 60, 0.09) 0%, rgba(229, 169, 60, 0.02) 45%, transparent 75%);
+    }
+
+    /* 縦書き */
+    .vertical-text {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      line-height: 2.3;
+      letter-spacing: 0.16em;
+    }
+
+    /* 行灯のSVGと光の演出 */
+    .lantern-stage {
+      position: relative;
+      cursor: pointer;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .lantern-halo {
+      position: absolute;
+      width: 300px;
+      height: 300px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(243, 201, 105, 0.42) 0%, rgba(229, 169, 60, 0.16) 38%, rgba(229, 169, 60, 0) 72%);
+      opacity: 0.12;
+      transform: scale(0.85);
+      transition: opacity 1.1s ease, transform 1.1s ease;
+      pointer-events: none;
+    }
+
+    body.lantern-lit .lantern-halo,
+    .lantern-stage:hover .lantern-halo {
+      opacity: 1;
+      transform: scale(1.12);
+      animation: breatheGlow 4.5s ease-in-out infinite alternate;
+    }
+
+    .lantern-paper {
+      fill: #24211b;
+      transition: fill 0.9s ease, filter 0.9s ease;
+    }
+
+    body.lantern-lit .lantern-paper,
+    .lantern-stage:hover .lantern-paper {
+      fill: var(--amber-core);
+      filter: drop-shadow(0 0 18px rgba(243, 201, 105, 0.75));
+    }
+
+    .lantern-core {
+      fill: #3d3528;
+      transition: fill 0.9s ease;
+    }
+
+    body.lantern-lit .lantern-core,
+    .lantern-stage:hover .lantern-core {
+      fill: #fff3c8;
+    }
+
+    @keyframes breatheGlow {
+      0% { opacity: 0.85; transform: scale(1.06); }
+      100% { opacity: 1; transform: scale(1.18); }
+    }
+
+    /* 章（エッセイ）カードのホバー/点灯演出 */
+    .chapter-card {
+      position: relative;
+      background: rgba(10, 12, 15, 0.55);
+      border: 1px solid rgba(235, 228, 213, 0.12);
+      transition: border-color 0.7s ease, box-shadow 0.9s ease, background 0.7s ease;
+    }
+
+    .chapter-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+      background: radial-gradient(circle at 50% 0%, rgba(243, 201, 105, 0.11) 0%, transparent 65%);
+    }
+
+    .chapter-card:hover,
+    body.lantern-lit .chapter-card.is-active {
+      border-color: rgba(229, 169, 60, 0.42);
+      box-shadow: 0 12px 45px rgba(0, 0, 0, 0.55), 0 0 36px rgba(229, 169, 60, 0.08);
+    }
+
+    .chapter-card:hover::before,
+    body.lantern-lit .chapter-card.is-active::before {
+      opacity: 1;
+    }
+
+    /* しおり（アーカイブ）カード */
+    .specimen-btn {
+      background: rgba(12, 14, 18, 0.65);
+      border: 1px solid rgba(235, 228, 213, 0.16);
+      transition: all 0.45s ease;
+    }
+
+    .specimen-btn:hover {
+      border-color: rgba(243, 201, 105, 0.6);
+      background: rgba(28, 25, 20, 0.72);
+      transform: translateY(-2px);
+      box-shadow: 0 0 24px rgba(229, 169, 60, 0.15);
+    }
+
+    /* 中抜き風ボタン */
+    .hollow-btn {
+      border: 1px solid rgba(235, 228, 213, 0.35);
+      color: var(--paper-ink);
+      background: rgba(7, 8, 10, 0.55);
+      backdrop-filter: blur(4px);
+      transition: all 0.5s ease;
+    }
+
+    .hollow-btn:hover {
+      border-color: var(--amber-core);
+      color: var(--amber-core);
+      box-shadow: 0 0 16px rgba(229, 169, 60, 0.28);
+    }
+
+    body.lantern-lit .hollow-btn.toggle-btn {
+      border-color: var(--amber-core);
+      color: var(--amber-core);
+      background: rgba(40, 31, 16, 0.6);
+      box-shadow: 0 0 20px rgba(229, 169, 60, 0.28);
+    }
+
+    /* モーダル */
+    .modal-backdrop {
+      background: rgba(7, 8, 10, 0.84);
+      backdrop-filter: blur(6px);
+    }
+  </style>
+</head>
+<body class="lantern-lit antialiased">
+  <!-- 和紙ノイズ & 全体の灯り -->
+  <div class="washi-overlay"></div>
+  <div class="global-ambient"></div>
+
+  <!-- 画面右上の「灯りをともす / 消す」トグルボタン -->
+  <header class="fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-5 sm:px-8 py-4 pointer-events-none">
+    <a href="#top" class="pointer-events-auto text-xs sm:text-sm tracking-[0.22em] text-[#ebe4d5]/80 hover:text-[#f3c969] transition-colors">
+      夜の路地と、灯りの標本
+    </a>
+    <button id="toggleLanternBtn" type="button" class="pointer-events-auto hollow-btn toggle-btn rounded-full px-4 py-2 text-xs sm:text-sm tracking-[0.15em] flex items-center gap-2 cursor-pointer">
+      <span id="toggleDot" class="inline-block w-2 h-2 rounded-full bg-[#f3c969] shadow-[0_0_8px_#f3c969]"></span>
+      <span id="toggleLabel">灯りを消す</span>
+    </button>
+  </header>
+
+  <!-- 画面上部の切り絵：木の枝のシルエット -->
+  <div class="fixed top-0 left-0 right-0 pointer-events-none z-10 opacity-95">
+    <svg viewBox="0 0 1200 180" class="w-full h-24 sm:h-36" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      <path d="M0,0 L1200,0 L1200,18 C1130,24 1090,48 1030,52 C1000,54 975,38 940,46 C910,54 885,82 840,94 C862,72 868,54 852,36 C820,44 795,30 760,24 L740,0 L430,0 C395,28 360,55 315,72 C295,80 280,105 245,118 C258,92 252,70 230,62 C195,78 158,64 120,76 C85,88 45,62 0,58 Z" fill="#07080a"/>
+      <path d="M180,58 C210,92 248,112 292,126 C265,126 240,115 215,102 C202,120 185,135 162,144 C178,122 184,104 176,82 Z" fill="#07080a"/>
+      <path d="M980,45 C955,82 918,108 872,124 C902,122 930,112 956,96 C970,116 992,130 1018,136 C998,114 992,92 998,68 Z" fill="#07080a"/>
+    </svg>
+  </div>
+
+  <main id="top" class="relative z-20 max-w-4xl mx-auto px-6 sm:px-10">
+
+    <!-- 1. 表紙（ヒーローセクション） -->
+    <section class="min-h-screen flex flex-col items-center justify-center text-center pt-24 pb-16 relative">
+      <p class="text-xs sm:text-sm tracking-[0.28em] text-[#b5ad9e] mb-8">
+        霜月の夜に、小さな灯りをひとつ
+      </p>
+
+      <!-- 切り絵風の行灯（あんどん）イラスト：クリックで点灯/消灯 -->
+      <div id="heroLantern" class="lantern-stage mb-10" role="button" tabindex="0" aria-label="行灯の灯りを切り替える">
+        <div class="lantern-halo"></div>
+        <svg width="160" height="210" viewBox="0 0 160 210" class="relative z-10 overflow-visible" aria-hidden="true">
+          <!-- 持ち手と上の屋根 -->
+          <path d="M44,44 Q80,14 116,44" stroke="#07080a" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <path d="M28,50 L132,50 L122,38 L38,38 Z" fill="#07080a"/>
+          <!-- 行灯の和紙部分 -->
+          <rect x="40" y="50" width="80" height="106" rx="4" class="lantern-paper"/>
+          <!-- 炎の芯（ほんのり透ける） -->
+          <ellipse cx="80" cy="108" rx="12" ry="18" class="lantern-core" opacity="0.85"/>
+          <!-- 切り絵風の格子枠 -->
+          <path d="M40,50 L40,156 M120,50 L120,156 M66,50 L66,156 M94,50 L94,156 M40,86 L120,86 M40,122 L120,122" stroke="#07080a" stroke-width="4.5" fill="none"/>
+          <!-- 行灯の台座 -->
+          <path d="M30,156 L130,156 L126,168 L34,168 Z" fill="#07080a"/>
+          <path d="M42,168 L42,190 L54,190 L54,168 M106,168 L106,190 L118,190 L118,168" fill="#07080a"/>
+          <rect x="24" y="188" width="112" height="10" rx="2" fill="#07080a"/>
+        </svg>
+        <span id="lanternHint" class="mt-3 text-[11px] tracking-[0.2em] text-[#b5ad9e]/80">
+          行灯を押すと、灯りが変わります
+        </span>
+      </div>
+
+      <h1 class="text-3xl sm:text-5xl font-medium tracking-[0.18em] text-[#ebe4d5] mb-6 leading-snug">
+        夜の路地と、灯りの標本<span class="text-base sm:text-lg text-[#b5ad9e] ml-2">（仮）</span>
+      </h1>
+
+      <p class="text-sm sm:text-base text-[#b5ad9e] max-w-md leading-loose tracking-[0.12em]">
+        昔の民話やふるさとの景色の断片をつづる、<br class="hidden sm:inline">小さな絵本とエッセイの記録
+      </p>
+
+      <!-- 下への案内 -->
+      <div class="mt-16 flex flex-col items-center gap-2 text-[#b5ad9e]/70">
+        <span class="text-[11px] tracking-[0.25em]">ページをめくる</span>
+        <div class="w-px h-10 bg-gradient-to-b from-[#e5a93c]/60 to-transparent"></div>
+      </div>
+    </section>
+
+    <!-- 切り絵の区切り：山並み -->
+    <div class="w-full overflow-hidden my-6 opacity-90" aria-hidden="true">
+      <svg viewBox="0 0 1200 100" class="w-full h-16 sm:h-20" preserveAspectRatio="none">
+        <path d="M0,100 L0,62 C110,48 180,22 280,44 C360,62 430,18 540,34 C650,50 740,12 860,40 C960,64 1060,26 1200,52 L1200,100 Z" fill="#07080a"/>
+      </svg>
+    </div>
+
+    <!-- 2. 第一章（エッセイの標本） -->
+    <section id="chapter1" class="py-16 sm:py-24">
+      <article class="chapter-card is-active rounded-2xl p-8 sm:p-14">
+        <div class="flex flex-col md:flex-row gap-10 md:gap-14 items-start justify-between">
+          <!-- 縦書きの一節 -->
+          <div class="hidden md:flex justify-center pt-2 shrink-0 border-l border-[#ebe4d5]/15 pl-8 min-h-[260px]">
+            <p class="vertical-text text-lg text-[#f3c969]/90">
+              暗い舞台のすみで<br>
+              名前がそっと<br>
+              浮かび上がる
+            </p>
+          </div>
+
+          <!-- 本文 -->
+          <div class="flex-1">
+            <p class="text-xs tracking-[0.28em] text-[#e5a93c] mb-3">第一章　光と輪郭の記憶</p>
+            <h2 class="text-2xl sm:text-3xl font-medium tracking-[0.14em] mb-8 text-[#ebe4d5]">
+              先斗町の灯篭と、中抜きの文字
+            </h2>
+
+            <p class="md:hidden text-sm text-[#f3c969]/90 mb-6 pl-4 border-l-2 border-[#e5a93c]/60">
+              暗い舞台のすみで、名前がそっと浮かび上がる。
+            </p>
+
+            <div class="space-y-6 text-sm sm:text-base text-[#ebe4d5]/90 leading-[2.2]">
+              <p>
+                京都の古い路地を歩くと、軒先の灯篭が夜闇をやわらかく切り取っている。かつてアカペラのライブを演出したとき、暗いステージでも出演するバンドの名前が迷わず届くように、その灯篭を手本にして一から手で灯りを作った。
+              </p>
+              <p>
+                紙や板を中抜きにした文字は、ふちが鋭すぎると冷たく、にじみすぎると読めなくなる。光源との距離や光の強さを少しずつ加減しながら、「まぶしすぎず、消えすぎない」ちょうどよい境目を探した。
+              </p>
+              <p>
+                のちにインテリアの本で「人間工学」という言葉に出会ったとき、あの夜に身体で覚えていたのは、人の目が疲れず、ふっと安心できる光の設計だったのだと腑に落ちた。
+              </p>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 切り絵の区切り：路地の屋根と格子 -->
+    <div class="w-full overflow-hidden my-4 opacity-90" aria-hidden="true">
+      <svg viewBox="0 0 1200 110" class="w-full h-16 sm:h-24" preserveAspectRatio="xMidYMax slice">
+        <path d="M0,110 L0,78 L160,78 L180,52 L390,52 L410,78 L520,78 L540,40 L760,40 L785,78 L930,78 L960,48 L1160,48 L1180,78 L1200,78 L1200,110 Z" fill="#07080a"/>
+        <!-- 路地の小窓にともる小さな琥珀色の灯り -->
+        <rect x="235" y="68" width="22" height="18" rx="1" fill="#e5a93c" opacity="0.65"/>
+        <rect x="615" y="58" width="26" height="22" rx="1" fill="#f3c969" opacity="0.72"/>
+        <rect x="1030" y="64" width="20" height="18" rx="1" fill="#e5a93c" opacity="0.58"/>
+      </svg>
+    </div>
+
+    <!-- 3. 第二章（エッセイの標本） -->
+    <section id="chapter2" class="py-16 sm:py-24">
+      <article class="chapter-card is-active rounded-2xl p-8 sm:p-14">
+        <div class="flex flex-col md:flex-row-reverse gap-10 md:gap-14 items-start justify-between">
+          <!-- 縦書きの一節 -->
+          <div class="hidden md:flex justify-center pt-2 shrink-0 border-r border-[#ebe4d5]/15 pr-8 min-h-[260px]">
+            <p class="vertical-text text-lg text-[#f3c969]/90">
+              闇が深いほど<br>
+              ひとつの灯りが<br>
+              ふるさとになる
+            </p>
+          </div>
+
+          <!-- 本文 -->
+          <div class="flex-1">
+            <p class="text-xs tracking-[0.28em] text-[#e5a93c] mb-3">第二章　土と闇の居場所</p>
+            <h2 class="text-2xl sm:text-3xl font-medium tracking-[0.14em] mb-8 text-[#ebe4d5]">
+              備前焼の行灯と、路地の影
+            </h2>
+
+            <p class="md:hidden text-sm text-[#f3c969]/90 mb-6 pl-4 border-l-2 border-[#e5a93c]/60">
+              闇が深いほど、ひとつの灯りがふるさとになる。
+            </p>
+
+            <div class="space-y-6 text-sm sm:text-base text-[#ebe4d5]/90 leading-[2.2]">
+              <p>
+                釉薬を使わずに焼き締めた備前焼は、光を通さない強い遮光性を持つ。だからこそ、透かし彫りの小さな穴や切り抜きから漏れ出る光は、くっきりとした輪郭を持って夜の壁に落ちる。
+              </p>
+              <p>
+                均一でまぶしい部屋よりも、夕暮れの街角や古い路地の足元にある行灯の灯りにほっとするのは、人の心が昔から「適度な暗さと、あたたかい光の溜まり」を知っているからかもしれない。
+              </p>
+              <p>
+                大きな声で語らなくても、ただそこに小さな灯りがあるだけで、「ここは帰ってきていい場所だ」と思えるような、そんな風景の断片を少しずつ集めていきたい。
+              </p>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 4. 小さな目次・しおり（アーカイブ） -->
+    <section id="archive" class="py-16 sm:py-24">
+      <div class="text-center mb-12">
+        <p class="text-xs tracking-[0.28em] text-[#e5a93c] mb-3">目次・しおり</p>
+        <h2 class="text-2xl sm:text-3xl font-medium tracking-[0.14em] text-[#ebe4d5]">
+          風景の標本カード
+        </h2>
+        <p class="text-xs sm:text-sm text-[#b5ad9e] mt-4">
+          しおりを押すと、その日の小さなメモが開きます。
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- 標本1 -->
+        <button type="button" class="specimen-btn rounded-xl p-6 text-left flex flex-col justify-between cursor-pointer" data-specimen="0">
+          <div>
+            <span class="text-[11px] tracking-[0.2em] text-[#e5a93c]/90">標本 〇一</span>
+            <h3 class="text-lg font-medium tracking-[0.1em] text-[#ebe4d5] mt-2 mb-3">先斗町の夕暮れ</h3>
+            <p class="text-xs text-[#b5ad9e] leading-relaxed">
+              雨上がりの石畳に、軒先の灯篭が細長く映り込んでいた夜のこと。
+            </p>
+          </div>
+          <span class="mt-6 text-[11px] tracking-[0.2em] text-[#ebe4d5]/70">メモを開く →</span>
+        </button>
+
+        <!-- 標本2 -->
+        <button type="button" class="specimen-btn rounded-xl p-6 text-left flex flex-col justify-between cursor-pointer" data-specimen="1">
+          <div>
+            <span class="text-[11px] tracking-[0.2em] text-[#e5a93c]/90">標本 〇二</span>
+            <h3 class="text-lg font-medium tracking-[0.1em] text-[#ebe4d5] mt-2 mb-3">障子の向こうの灯り</h3>
+            <p class="text-xs text-[#b5ad9e] leading-relaxed">
+              和紙を一枚はさむだけで、強い光がまるで呼吸しているようにやわらぐ。
+            </p>
+          </div>
+          <span class="mt-6 text-[11px] tracking-[0.2em] text-[#ebe4d5]/70">メモを開く →</span>
+        </button>
+
+        <!-- 標本3 -->
+        <button type="button" class="specimen-btn rounded-xl p-6 text-left flex flex-col justify-between cursor-pointer" data-specimen="2">
+          <div>
+            <span class="text-[11px] tracking-[0.2em] text-[#e5a93c]/90">標本 〇三</span>
+            <h3 class="text-lg font-medium tracking-[0.1em] text-[#ebe4d5] mt-2 mb-3">坂道の街灯と影</h3>
+            <p class="text-xs text-[#b5ad9e] leading-relaxed">
+              帰り道の途中、古い木の電柱の影が長く伸びて、少しだけ立ち止まった。
+            </p>
+          </div>
+          <span class="mt-6 text-[11px] tracking-[0.2em] text-[#ebe4d5]/70">メモを開く →</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 5. フッター（奥付風） -->
+    <footer class="pt-16 pb-20 border-t border-[#ebe4d5]/12 text-center">
+      <div class="inline-block text-left border border-[#ebe4d5]/15 rounded-xl px-8 py-6 bg-[#07080a]/55 mb-8">
+        <p class="text-xs tracking-[0.25em] text-[#e5a93c] mb-3">奥付（おくづけ）</p>
+        <p class="text-sm tracking-[0.14em] text-[#ebe4d5]">夜の路地と、灯りの標本（仮）</p>
+        <p class="text-xs text-[#b5ad9e] mt-2 leading-relaxed">
+          発行：小さな絵本・エッセイ試作室<br>
+          意匠：切り絵の黒と、行灯の琥珀色
+        </p>
+      </div>
+      <p class="text-xs tracking-[0.2em] text-[#b5ad9e]/70">
+        &copy; 夜の路地と、灯りの標本
+      </p>
+    </footer>
+  </main>
+
+  <!-- 標本カード詳細モーダル -->
+  <div id="specimenModal" class="fixed inset-0 z-50 hidden items-center justify-center p-5 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="relative w-full max-w-lg rounded-2xl border border-[#e5a93c]/40 bg-[#121417] p-8 sm:p-10 shadow-[0_0_50px_rgba(229,169,60,0.16)]">
+      <button id="closeModalBtn" type="button" class="absolute top-5 right-5 text-xs tracking-[0.2em] text-[#b5ad9e] hover:text-[#f3c969] cursor-pointer px-2 py-1">
+        閉じる ✕
+      </button>
+      <p id="modalMeta" class="text-xs tracking-[0.24em] text-[#e5a93c] mb-2"></p>
+      <h3 id="modalTitle" class="text-2xl font-medium tracking-[0.12em] text-[#ebe4d5] mb-6"></h3>
+      <p id="modalBody" class="text-sm sm:text-base text-[#ebe4d5]/90 leading-[2.1] mb-6"></p>
+      <div class="pt-4 border-t border-[#ebe4d5]/12 flex items-center justify-between text-xs text-[#b5ad9e]">
+        <span id="modalLightNote"></span>
+        <span class="text-[#f3c969]/80">● 灯りの記録</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 標本カードのサンプルデータ
+    const specimens = [
+      {
+        meta: "霜月 二十日 / 京都・先斗町の路地",
+        title: "先斗町の夕暮れ",
+        body: "雨上がりの細い路地を歩いていると、軒先の灯篭がぬれた石畳にやわらかい光を落としていた。文字を切り抜いた枠の影がくっきりと浮き上がり、暗いほどに誰かの気配や温もりが伝わることを思い出した。",
+        note: "光の調子：琥珀色・弱め（にじみあり）"
+      },
+      {
+        meta: "師走 初旬 / ふるさとの縁側",
+        title: "障子の向こうの灯り",
+        body: "裸電球の光をそのまま見ると目が疲れるけれど、和紙を一枚はさむだけで驚くほど静かな灯りに変わる。切り絵の黒と生成りの和紙が重なるだけで、そこにはもう小さな物語が生まれる。",
+        note: "光の調子：電球色・拡散（和紙越し）"
+      },
+      {
+        meta: "冬のある夕 / 横浜の坂道",
+        title: "坂道の街灯と影",
+        body: "夕暮れが早くなった帰り道、坂の上から見下ろす街の灯りは、どこか昔話の挿絵のように見えた。慌ただしい毎日の中でも、立ち止まって「いい光だな」と思える余白を手放さずにいたい。",
+        note: "光の調子：薄暮・点光（足元の陰影）"
+      }
+    ];
+
+    const bodyEl = document.body;
+    const toggleBtn = document.getElementById("toggleLanternBtn");
+    const toggleLabel = document.getElementById("toggleLabel");
+    const toggleDot = document.getElementById("toggleDot");
+    const heroLantern = document.getElementById("heroLantern");
+
+    // 灯りの点灯・消灯を切り替える関数
+    function toggleLantern() {
+      const isLit = bodyEl.classList.toggle("lantern-lit");
+      if (isLit) {
+        toggleLabel.textContent = "灯りを消す";
+        toggleDot.className = "inline-block w-2 h-2 rounded-full bg-[#f3c969] shadow-[0_0_8px_#f3c969]";
+      } else {
+        toggleLabel.textContent = "灯りをともす";
+        toggleDot.className = "inline-block w-2 h-2 rounded-full bg-[#6d6a63]";
+      }
+    }
+
+    toggleBtn.addEventListener("click", toggleLantern);
+    heroLantern.addEventListener("click", toggleLantern);
+    heroLantern.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggleLantern();
+      }
+    });
+
+    // 標本カードモーダルの開閉
+    const modal = document.getElementById("specimenModal");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const modalMeta = document.getElementById("modalMeta");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalBody = document.getElementById("modalBody");
+    const modalLightNote = document.getElementById("modalLightNote");
+
+    document.querySelectorAll(".specimen-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-specimen"));
+        const item = specimens[idx];
+        if (!item) return;
+
+        modalMeta.textContent = item.meta;
+        modalTitle.textContent = item.title;
+        modalBody.textContent = item.body;
+        modalLightNote.textContent = item.note;
+
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      });
+    });
+
+    function closeModal() {
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    closeModalBtn.addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !modal.classList.contains("hidden")) {
+        closeModal();
+      }
+    });
+  </script>
+</body>
+</html>

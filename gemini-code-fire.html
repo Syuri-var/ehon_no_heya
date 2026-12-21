@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>夜の路地と、灯りのことば</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* 闇のベース（完全に消さず気配を残す外側色と揃える） */
+      --void: #181a1f;
+      /* 備前焼の炎と和紙越しの生成りを混ぜたパレット */
+      --core: #fff6e5;       /* 和紙越しの淡い生成り（中心） */
+      --ember: #d97a3a;      /* 備前焼の炎のような赤みのある橙 */
+      --amber: #8c4619;      /* 深い琥珀・焼き締めの影 */
+      --flicker: 1;          /* JSで更新するゆらめき係数 */
+      --shift-x: 0px;        /* 灯火のわずかな横揺れ */
+      --shift-y: 0px;        /* 灯火のわずかな縦揺れ */
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--void);
+      color: #6b645c;
+      font-family: "Shippori Mincho", "Yu Mincho", "Hiragino Mincho ProN", serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* 背景に広がる行灯の灯り（ゆらめき＋和紙の粒子感） */
+    .ambient-light {
+      position: fixed;
+      inset: -10%;
+      pointer-events: none;
+      z-index: 1;
+      background:
+        radial-gradient(
+          circle at calc(50% + var(--shift-x)) calc(50% + var(--shift-y)),
+          rgba(255, 246, 229, calc(0.16 * var(--flicker))) 0%,
+          rgba(217, 122, 58, calc(0.11 * var(--flicker))) 28%,
+          rgba(140, 70, 25, calc(0.05 * var(--flicker))) 48%,
+          rgba(24, 26, 31, 0) 70%
+        );
+      transition: opacity 0.2s ease;
+    }
+
+    /* スクロールする文章 */
+    main {
+      position: relative;
+      z-index: 2;
+      padding: 45vh 24px 50vh;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    /* 光が当たる場所は浮かび上がり、外側は #181a1f でうっすら気配を残す */
+    .lantern-text {
+      color: rgba(232, 207, 160, 0.28); /* フォールバック */
+      background-image: radial-gradient(
+        circle at calc(50% + var(--shift-x)) calc(50% + var(--shift-y)),
+        var(--core) 0%,
+        color-mix(in srgb, var(--ember) 88%, var(--core) calc((1 - var(--flicker)) * 35%)) 22%,
+        var(--amber) 44%,
+        var(--void) 66%
+      );
+      background-attachment: fixed;
+      background-position: center center;
+      background-repeat: no-repeat;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* color-mix 非対応環境向けのフォールバック */
+    @supports not (background-image: color-mix(in srgb, red, blue)) {
+      .lantern-text {
+        background-image: radial-gradient(
+          circle at calc(50% + var(--shift-x)) calc(50% + var(--shift-y)),
+          var(--core) 0%,
+          var(--ember) 22%,
+          var(--amber) 44%,
+          var(--void) 66%
+        );
+      }
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 35vh;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      letter-spacing: 0.25em;
+      line-height: 1.6;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero p {
+      font-size: 1rem;
+      letter-spacing: 0.2em;
+    }
+
+    section {
+      margin-bottom: 38vh;
+      text-align: center;
+    }
+
+    section h2 {
+      font-size: clamp(1.3rem, 3.5vw, 1.8rem);
+      letter-spacing: 0.2em;
+      margin-bottom: 2.5rem;
+      font-weight: 600;
+    }
+
+    section p {
+      font-size: clamp(1.05rem, 2.5vw, 1.25rem);
+      line-height: 2.6;
+      letter-spacing: 0.14em;
+      margin-bottom: 2rem;
+    }
+
+    .scroll-hint {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(232, 207, 160, 0.26);
+      font-size: 0.75rem;
+      letter-spacing: 0.3em;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    @media (max-width: 768px) {
+      .lantern-text {
+        background-image: radial-gradient(
+          circle at calc(50% + var(--shift-x)) calc(50% + var(--shift-y)),
+          var(--core) 0%,
+          var(--ember) 26%,
+          var(--amber) 50%,
+          var(--void) 74%
+        );
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ambient-light {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="ambient-light" aria-hidden="true"></div>
+
+  <main class="lantern-text">
+    <div class="hero">
+      <h1>夜の路地と、<br>灯りのことば</h1>
+      <p>静かにスクロールして、光の中を通ってください</p>
+    </div>
+
+    <section>
+      <h2>一、夕暮れの路地</h2>
+      <p>
+        日が落ちて、石畳の色が<br>
+        深い藍へと沈んでいくころ。
+      </p>
+      <p>
+        軒先の行灯に、<br>
+        ぽつりと小さな火がともります。
+      </p>
+    </section>
+
+    <section>
+      <h2>二、中抜きの文字</h2>
+      <p>
+        暗いからこそ、<br>
+        輪郭がくっきりと浮かび上がる。
+      </p>
+      <p>
+        光はすべてを照らすためではなく、<br>
+        誰かがそこにいると<br>
+        知らせるためにありました。
+      </p>
+    </section>
+
+    <section>
+      <h2>三、ふるさとの記憶</h2>
+      <p>
+        風の音も、遠ざかる足音も、<br>
+        闇の奥へと還っていく。
+      </p>
+      <p>
+        けれど、胸の奥の灯りだけは、<br>
+        今も変わらず、<br>
+        ここを温かく照らしています。
+      </p>
+    </section>
+
+    <section>
+      <p>おしまい</p>
+    </section>
+  </main>
+
+  <div class="scroll-hint">↓ スクロール</div>
+
+  <script>
+    (() => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      const root = document.documentElement;
+      let t = 0;
+
+      function tick() {
+        t += 0.025;
+        // 複数の波を重ねて、ろうそく・行灯に近い不規則なゆらめきを作る
+        const wave =
+          Math.sin(t * 20.1) * 0.06 +
+          Math.sin(t * 10.7 + 1.2) * 0.04 +
+          Math.cos(t * 5.3 + 0.4) * 0.025;
+
+        const flicker = Math.min(5.12, Math.max(0.84, 0.98 + wave));
+        const shiftX = (Math.sin(t * 0.9) * 14 + Math.cos(t * 2.1) * 6).toFixed(1);
+        const shiftY = (Math.cos(t * 0.75) * 10 + Math.sin(t * 1.9) * 5).toFixed(1);
+
+        root.style.setProperty('--flicker', flicker.toFixed(3));
+        root.style.setProperty('--shift-x', `${shiftX}px`);
+        root.style.setProperty('--shift-y', `${shiftY}px`);
+
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
